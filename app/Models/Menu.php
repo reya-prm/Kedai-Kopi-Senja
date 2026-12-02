@@ -25,6 +25,37 @@ class Menu extends Model
         return $this->hasMany(Resep::class, 'menu_id');
     }
 
+    public function supportsLargeSize(): bool
+    {
+        return mb_strtolower(trim((string) $this->kategori)) === 'minuman';
+    }
+
+    public function canMakeSize(string $size): bool
+    {
+        if (! $this->aktif || $this->resep->isEmpty()) {
+            return false;
+        }
+
+        if ($size === 'large' && ! $this->supportsLargeSize()) {
+            return false;
+        }
+
+        if (! in_array($size, ['reguler', 'large'], true)) {
+            return false;
+        }
+
+        foreach ($this->resep as $resep) {
+            $factor = $size === 'large' && $resep->bahan->satuan_dasar !== 'pcs' ? 1.5 : 1;
+            $required = round((float) $resep->takaran * $factor, 3);
+
+            if (round((float) $resep->bahan->stok, 3) < $required) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // status buat halaman kasir: tersedia / habis / nonaktif / tanpa_resep.
     // DIHITUNG tiap halaman dibuka, nggak disimpan di database, jadi otomatis ikut stok terbaru.
     public function getSalesStatusAttribute(): string

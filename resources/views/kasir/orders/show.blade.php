@@ -27,7 +27,7 @@
         @foreach ($pesanan->detail as $d)
             <tr class="border-b border-gray-100">
                 {{-- nama dan harga dari snapshot, bukan dari tabel menu --}}
-                <td class="px-4 py-3 font-medium text-gray-900">{{ $d->nama_menu }}</td>
+                <td class="px-4 py-3 font-medium text-gray-900">{{ $d->nama_menu }} ({{ ucfirst($d->ukuran) }})</td>
                 <td class="px-4 py-3 text-right tabular-nums">Rp{{ number_format($d->harga_satuan, 0, ',', '.') }}</td>
                 <td class="px-4 py-3 text-right tabular-nums">{{ $d->jumlah }}</td>
                 <td class="px-4 py-3 text-right tabular-nums">Rp{{ number_format($d->total_baris, 0, ',', '.') }}</td>

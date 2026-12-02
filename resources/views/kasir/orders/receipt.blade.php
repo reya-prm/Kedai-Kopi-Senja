@@ -39,7 +39,7 @@
              jadi struk lama nggak ikut berubah kalau menunya diganti harga atau namanya --}}
         @foreach ($pesanan->detail as $d)
             <div class="mb-2">
-                <p>{{ $d->nama_menu }}</p>
+                <p>{{ $d->nama_menu }} ({{ ucfirst($d->ukuran) }})</p>
                 <div class="flex justify-between text-xs text-gray-600">
                     <span>{{ $d->jumlah }} x Rp{{ number_format($d->harga_satuan, 0, ',', '.') }}</span>
                     <span>Rp{{ number_format($d->total_baris, 0, ',', '.') }}</span>

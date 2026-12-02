@@ -14,39 +14,45 @@ if (orderForm) {
         const rows = [];
 
         menuItems.forEach((item) => {
-            const quantityInput = item.querySelector('[data-menu-quantity]');
-            const quantity = Number.parseInt(quantityInput.value, 10) || 0;
-            const isSelected = quantity > 0;
-            const addButton = item.querySelector('[data-add-menu]');
-            const quantityControls = item.querySelector('[data-quantity-controls]');
-            const price = Number.parseInt(item.dataset.menuPrice, 10) || 0;
+            let itemSelected = false;
 
-            addButton.classList.toggle('hidden', isSelected);
-            quantityControls.classList.toggle('hidden', !isSelected);
-            item.classList.toggle('border-blue-300', isSelected);
-            item.classList.toggle('ring-1', isSelected);
-            item.classList.toggle('ring-blue-100', isSelected);
+            item.querySelectorAll('[data-order-option]').forEach((option) => {
+                const quantityInput = option.querySelector('[data-menu-quantity]');
+                const quantity = Number.parseInt(quantityInput.value, 10) || 0;
+                const isSelected = quantity > 0;
+                const addButton = option.querySelector('[data-add-menu]');
+                const quantityControls = option.querySelector('[data-quantity-controls]');
+                const price = Number.parseInt(option.dataset.menuPrice, 10) || 0;
 
-            if (!isSelected || quantityInput.disabled) {
-                return;
-            }
+                addButton.classList.toggle('hidden', isSelected);
+                quantityControls.classList.toggle('hidden', !isSelected);
 
-            totalQuantity += quantity;
-            totalPrice += price * quantity;
+                if (!isSelected || quantityInput.disabled) {
+                    return;
+                }
 
-            const row = document.createElement('li');
-            row.className = 'flex items-start justify-between gap-3 text-sm';
+                itemSelected = true;
+                totalQuantity += quantity;
+                totalPrice += price * quantity;
 
-            const name = document.createElement('span');
-            name.className = 'font-medium text-slate-800';
-            name.textContent = item.dataset.menuName;
+                const row = document.createElement('li');
+                row.className = 'flex items-start justify-between gap-3 text-sm';
 
-            const details = document.createElement('span');
-            details.className = 'shrink-0 text-right tabular-nums text-slate-500';
-            details.textContent = `${quantity} × Rp${numberFormat.format(price)}`;
+                const name = document.createElement('span');
+                name.className = 'font-medium text-slate-800';
+                name.textContent = `${item.dataset.menuName} - ${option.dataset.size}`;
 
-            row.append(name, details);
-            rows.push(row);
+                const details = document.createElement('span');
+                details.className = 'shrink-0 text-right tabular-nums text-slate-500';
+                details.textContent = `${quantity} × Rp${numberFormat.format(price)}`;
+
+                row.append(name, details);
+                rows.push(row);
+            });
+
+            item.classList.toggle('border-blue-300', itemSelected);
+            item.classList.toggle('ring-1', itemSelected);
+            item.classList.toggle('ring-blue-100', itemSelected);
         });
 
         const hasItems = rows.length > 0;
@@ -64,8 +70,8 @@ if (orderForm) {
             return;
         }
 
-        const item = button.closest('[data-order-item]');
-        const quantityInput = item.querySelector('[data-menu-quantity]');
+        const option = button.closest('[data-order-option]');
+        const quantityInput = option.querySelector('[data-menu-quantity]');
         const currentQuantity = Number.parseInt(quantityInput.value, 10) || 0;
         const change = button.hasAttribute('data-add-menu')
             ? 1

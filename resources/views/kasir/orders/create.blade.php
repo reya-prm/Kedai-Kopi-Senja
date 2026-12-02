@@ -32,13 +32,15 @@
                     @php
                         $status = $m->sales_status;
                         $isAvailable = $status === 'tersedia';
-                        $quantity = $isAvailable ? (int) old('items.'.$m->id, 0) : 0;
+                        $oldSizes = old("items.{$m->id}", []);
+                        $quantity = $isAvailable && is_array($oldSizes)
+                            ? array_sum(array_map('intval', $oldSizes))
+                            : 0;
                     @endphp
 
                     <article
                         data-order-item
                         data-menu-name="{{ $m->nama }}"
-                        data-menu-price="{{ $m->harga }}"
                         @class([
                             'rounded-xl border bg-white p-4 transition',
                             'border-slate-200' => $quantity === 0,
@@ -54,51 +56,70 @@
                             @include('kasir._menu-status', ['status' => $status])
                         </div>
 
-                        <div class="mt-4 flex items-center justify-between gap-3">
-                            <span class="font-semibold tabular-nums text-slate-900">Rp{{ number_format($m->harga, 0, ',', '.') }}</span>
-
-                            <button
-                                type="button"
-                                data-add-menu
-                                @disabled(! $isAvailable)
-                                @class([
-                                    'rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-300',
-                                    'hidden' => $quantity > 0,
-                                ])
-                            >
-                                + Tambah
-                            </button>
-
-                            <div @class(['flex items-center gap-2', 'hidden' => $quantity === 0]) data-quantity-controls>
-                                <button
-                                    type="button"
-                                    data-quantity-change="-1"
-                                    aria-label="Kurangi {{ $m->nama }}"
-                                    @disabled(! $isAvailable)
-                                    class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-lg font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed"
-                                >−</button>
-                                <input
-                                    id="item-{{ $m->id }}"
-                                    type="number"
-                                    name="items[{{ $m->id }}]"
-                                    data-menu-quantity
-                                    readonly
-                                    min="0"
-                                    max="99"
-                                    step="1"
-                                    value="{{ $quantity }}"
-                                    @disabled(! $isAvailable)
-                                    aria-label="Jumlah {{ $m->nama }}"
-                                    class="w-14 rounded-lg border border-slate-300 px-2 py-2 text-center text-sm font-semibold tabular-nums text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                                >
-                                <button
-                                    type="button"
-                                    data-quantity-change="1"
-                                    aria-label="Tambah {{ $m->nama }}"
-                                    @disabled(! $isAvailable)
-                                    class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-lg font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed"
-                                >+</button>
-                            </div>
+                        @php
+                            $sizes = $m->supportsLargeSize()
+                                ? ['reguler' => 'Reguler', 'large' => 'Large']
+                                : ['reguler' => 'Reguler'];
+                        @endphp
+                        <div class="mt-4 space-y-3">
+                            @foreach ($sizes as $size => $label)
+                                @php
+                                    $isSizeAvailable = $m->canMakeSize($size);
+                                    $sizePrice = (int) $m->harga + ($size === 'large' ? 5000 : 0);
+                                    $oldQuantity = old("items.{$m->id}.{$size}", 0);
+                                    $quantity = $isSizeAvailable && is_numeric($oldQuantity) ? (int) $oldQuantity : 0;
+                                @endphp
+                                <div class="flex items-center justify-between gap-3" data-order-option data-size="{{ $label }}" data-menu-price="{{ $sizePrice }}">
+                                    <div>
+                                        <span class="text-sm font-medium text-slate-800">{{ $label }}</span>
+                                        <span class="ml-1 text-sm tabular-nums text-slate-600">Rp{{ number_format($sizePrice, 0, ',', '.') }}</span>
+                                        @unless ($isSizeAvailable)
+                                            <p class="text-xs text-amber-700">Stok tidak cukup untuk ukuran ini.</p>
+                                        @endunless
+                                    </div>
+                                    <button
+                                        type="button"
+                                        data-add-menu
+                                        @disabled(! $isSizeAvailable)
+                                        @class([
+                                            'rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-300',
+                                            'hidden' => $quantity > 0,
+                                        ])
+                                    >
+                                        + Tambah
+                                    </button>
+                                    <div @class(['flex items-center gap-2', 'hidden' => $quantity === 0]) data-quantity-controls>
+                                        <button
+                                            type="button"
+                                            data-quantity-change="-1"
+                                            aria-label="Kurangi {{ $m->nama }} {{ $label }}"
+                                            @disabled(! $isSizeAvailable)
+                                            class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-lg font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed"
+                                        >−</button>
+                                        <input
+                                            id="item-{{ $m->id }}-{{ $size }}"
+                                            type="number"
+                                            name="items[{{ $m->id }}][{{ $size }}]"
+                                            data-menu-quantity
+                                            readonly
+                                            min="0"
+                                            max="99"
+                                            step="1"
+                                            value="{{ $quantity }}"
+                                            @disabled(! $isSizeAvailable)
+                                            aria-label="Jumlah {{ $m->nama }} {{ $label }}"
+                                            class="w-14 rounded-lg border border-slate-300 px-2 py-2 text-center text-sm font-semibold tabular-nums text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                                        >
+                                        <button
+                                            type="button"
+                                            data-quantity-change="1"
+                                            aria-label="Tambah {{ $m->nama }} {{ $label }}"
+                                            @disabled(! $isSizeAvailable)
+                                            class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-lg font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed"
+                                        >+</button>
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
                     </article>
                 @empty

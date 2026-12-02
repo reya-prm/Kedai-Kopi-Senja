@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 // nanti REST API buat APK manggil class yang sama, jadi aturannya nggak ditulis dua kali
 class OrderService
 {
-    // $items bentuknya [menu_id => jumlah porsi], contoh: [1 => 2, 4 => 1]
+    // $items berbentuk [menu_id => [ukuran => jumlah]], misalnya [1 => ['reguler' => 2, 'large' => 1]]
     public function createOrder(array $items, int $tableNumber, string $paymentMethod, User $creator): Pesanan
     {
         // semua langkah di bawah satu paket: kalau ada yang gagal (stok kurang dll), semuanya dibatalin.
@@ -23,27 +23,43 @@ class OrderService
         return DB::transaction(function () use ($items, $tableNumber, $paymentMethod, $creator) {
 
             // 1) ambil menu + resepnya, pastiin semuanya boleh dipesan
-            $menus = Menu::with('resep')->whereIn('id', array_keys($items))->get()->keyBy('id');
+            $menus = Menu::with('resep.bahan')->whereIn('id', array_keys($items))->get()->keyBy('id');
 
             if ($menus->count() !== count($items)) {
                 throw new OrderException('Ada menu yang tidak ditemukan.');
             }
 
-            foreach ($menus as $menu) {
+            // 2) validasi ukuran dan hitung kebutuhan bahan gabungan antar semua varian.
+            $needs = [];
+            $lines = [];
+            foreach ($items as $menuId => $sizes) {
+                $menu = $menus[$menuId];
+
                 if (! $menu->aktif) {
                     throw new OrderException("Menu {$menu->nama} sedang nonaktif.");
                 }
                 if ($menu->resep->isEmpty()) {
                     throw new OrderException("Menu {$menu->nama} belum punya resep.");
                 }
-            }
 
-            // 2) hitung kebutuhan bahan GABUNGAN dari semua item.
-            // contoh: Latte (susu 150) + Cappuccino (susu 100) -> kebutuhan susu 250, bukan dicek satu-satu
-            $needs = [];
-            foreach ($items as $menuId => $qty) {
-                foreach ($menus[$menuId]->resep as $r) {
-                    $needs[$r->bahan_id] = round(($needs[$r->bahan_id] ?? 0) + (float) $r->takaran * $qty, 3);
+                foreach ($sizes as $size => $qty) {
+                    if (! in_array($size, ['reguler', 'large'], true) || $qty < 1 || $qty > 99) {
+                        throw new OrderException('Ukuran atau jumlah menu tidak valid.');
+                    }
+                    if ($size === 'large' && ! $menu->supportsLargeSize()) {
+                        throw new OrderException("Ukuran Large hanya tersedia untuk menu kategori Minuman ({$menu->nama}).");
+                    }
+
+                    $lineNeeds = [];
+                    foreach ($menu->resep as $resep) {
+                        $recipeFactor = $size === 'large' && $resep->bahan->satuan_dasar !== 'pcs' ? 1.5 : 1;
+                        $required = round((float) $resep->takaran * $recipeFactor * $qty, 3);
+                        $lineNeeds[$resep->bahan_id] = round(($lineNeeds[$resep->bahan_id] ?? 0) + $required, 3);
+                        $needs[$resep->bahan_id] = round(($needs[$resep->bahan_id] ?? 0) + $required, 3);
+                    }
+
+                    $price = (int) $menu->harga + ($size === 'large' ? 5000 : 0);
+                    $lines[] = compact('menu', 'size', 'qty', 'price', 'lineNeeds');
                 }
             }
             ksort($needs);
@@ -70,8 +86,8 @@ class OrderService
             // 5) hitung biaya, semuanya bilangan bulat rupiah (tanpa float biar nggak meleset).
             // service 5% dari subtotal, pajak 10% dari (subtotal + service), dibulatin ke rupiah terdekat
             $subtotal = 0;
-            foreach ($items as $menuId => $qty) {
-                $subtotal += $menus[$menuId]->harga * $qty;
+            foreach ($lines as $line) {
+                $subtotal += $line['price'] * $line['qty'];
             }
             $service = intdiv($subtotal * 5 + 50, 100);
             $pajak = intdiv(($subtotal + $service) * 10 + 50, 100);
@@ -89,25 +105,27 @@ class OrderService
                 'total' => $subtotal + $service + $pajak,
             ]);
 
-            foreach ($items as $menuId => $qty) {
-                $menu = $menus[$menuId];
-
+            foreach ($lines as $line) {
+                $menu = $line['menu'];
+                $qty = $line['qty'];
+                $price = $line['price'];
                 // nama_menu dan harga_satuan disalin (snapshot), jadi struk lama nggak ikut berubah
                 $detail = DetailPesanan::create([
                     'pesanan_id' => $pesanan->id,
                     'menu_id' => $menu->id,
                     'nama_menu' => $menu->nama,
-                    'harga_satuan' => $menu->harga,
+                    'ukuran' => $line['size'],
+                    'harga_satuan' => $price,
                     'jumlah' => $qty,
-                    'total_baris' => $menu->harga * $qty,
+                    'total_baris' => $price * $qty,
                 ]);
 
                 // catat bahan yang beneran dipotong, dipakai buat ngembaliin stok kalau pesanan dibatalin
-                foreach ($menu->resep as $r) {
+                foreach ($line['lineNeeds'] as $bahanId => $jumlah) {
                     PemakaianBahan::create([
                         'detail_pesanan_id' => $detail->id,
-                        'bahan_id' => $r->bahan_id,
-                        'jumlah' => round((float) $r->takaran * $qty, 3),
+                        'bahan_id' => $bahanId,
+                        'jumlah' => $jumlah,
                     ]);
                 }
             }
