@@ -114,14 +114,15 @@ Seeder demo mengatur stok Susu UHT menjadi 300 ml. Nilainya diatur, bukan ditamb
 | 13 | Pemesanan pelanggan melalui APK | Tidak |
 | 14 | Pelanggan melihat pesanan dan struk | Tidak |
 
-Fitur opsional yang dibuat:
+| No. | Fitur Opsional | Status dan keterangan |
+|---:|---|---|
+| 01 | Ukuran Reguler/Large untuk kategori Minuman. Large menambah Rp5.000; takaran resep g/ml menjadi 1,5 kali dan pcs tetap. | Ya — baru ditambahkan dan direvisi |
+| 02 | Promo Happy Hour: diskon 20% untuk Minuman pukul 14.00–sebelum 16.00; service dan pajak dihitung dari subtotal setelah diskon. | Ya — baru ditambahkan |
+| 03 | Penyesuaian stok (stock opname dan bahan rusak). | Ya |
+| 04 | Laporan jam ramai. | Ya |
+| 05 | Reset password melalui email. | Tidak — belum dibuat karena belum ada APK |
 
-- Ukuran Reguler/Large untuk kategori Minuman (spasi tepi diabaikan dan huruf tidak dibedakan). Large menambah Rp5.000 dan mengalikan takaran resep g/ml sebesar 1,5; pcs tetap.
-- Promo Happy Hour memberi diskon 20% untuk Minuman pada pukul 14.00–16.00 berdasarkan waktu server; service dan pajak dihitung dari subtotal setelah diskon.
-- Penyesuaian stok (stock opname dan bahan rusak).
-- Laporan jam ramai.
-
-Reset password lewat email belum dibuat.
+Fitur 01 dan 02 merupakan fitur opsional yang baru ditambahkan/diperbarui; keduanya sudah diuji bersama fitur 03 dan 04.
 
 ## 9. Belum selesai / keterbatasan
 
