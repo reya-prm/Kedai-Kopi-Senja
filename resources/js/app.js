@@ -7,6 +7,7 @@ if (orderForm) {
     const emptySummary = orderForm.querySelector('[data-order-empty]');
     const orderCount = orderForm.querySelector('[data-order-count]');
     const subtotal = orderForm.querySelector('[data-order-subtotal]');
+    const happyHour = orderForm.dataset.happyHour === 'true';
 
     const renderOrderSummary = () => {
         let totalQuantity = 0;
@@ -23,6 +24,10 @@ if (orderForm) {
                 const addButton = option.querySelector('[data-add-menu]');
                 const quantityControls = option.querySelector('[data-quantity-controls]');
                 const price = Number.parseInt(option.dataset.menuPrice, 10) || 0;
+                const discount = happyHour && item.dataset.promoEligible === 'true'
+                    ? Math.floor((price * 20 + 50) / 100)
+                    : 0;
+                const discountedPrice = price - discount;
 
                 addButton.classList.toggle('hidden', isSelected);
                 quantityControls.classList.toggle('hidden', !isSelected);
@@ -33,7 +38,7 @@ if (orderForm) {
 
                 itemSelected = true;
                 totalQuantity += quantity;
-                totalPrice += price * quantity;
+                totalPrice += discountedPrice * quantity;
 
                 const row = document.createElement('li');
                 row.className = 'flex items-start justify-between gap-3 text-sm';
@@ -44,7 +49,7 @@ if (orderForm) {
 
                 const details = document.createElement('span');
                 details.className = 'shrink-0 text-right tabular-nums text-slate-500';
-                details.textContent = `${quantity} × Rp${numberFormat.format(price)}`;
+                details.textContent = `${quantity} × Rp${numberFormat.format(discountedPrice)}${discount > 0 ? ' (Happy Hour −20%)' : ''}`;
 
                 row.append(name, details);
                 rows.push(row);

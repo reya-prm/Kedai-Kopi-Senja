@@ -7,6 +7,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-gray-50 print:bg-white">
+    @php($discountTotal = (int) $pesanan->detail->sum('diskon'))
     <div class="mx-auto my-6 max-w-sm rounded-xl border border-gray-200 bg-white p-6 font-mono text-sm text-gray-900 shadow-sm print:my-0 print:border-0 print:shadow-none">
 
         <div class="text-center">
@@ -44,6 +45,9 @@
                     <span>{{ $d->jumlah }} x Rp{{ number_format($d->harga_satuan, 0, ',', '.') }}</span>
                     <span>Rp{{ number_format($d->total_baris, 0, ',', '.') }}</span>
                 </div>
+                @if ($d->diskon > 0)
+                    <div class="text-right text-xs text-rose-700">Happy Hour −Rp{{ number_format($d->diskon, 0, ',', '.') }}</div>
+                @endif
             </div>
         @endforeach
 
@@ -52,10 +56,25 @@
         {{-- semua angka di bawah diambil dari yang tersimpan waktu transaksi, nggak dihitung ulang.
              urutannya: service dari subtotal, lalu pajak dari (subtotal + service) --}}
         <dl class="space-y-1">
-            <div class="flex justify-between">
-                <dt>Subtotal</dt>
-                <dd>Rp{{ number_format($pesanan->subtotal, 0, ',', '.') }}</dd>
-            </div>
+            @if ($discountTotal > 0)
+                <div class="flex justify-between">
+                    <dt>Subtotal sebelum promo</dt>
+                    <dd>Rp{{ number_format($pesanan->subtotal + $discountTotal, 0, ',', '.') }}</dd>
+                </div>
+                <div class="flex justify-between text-rose-700">
+                    <dt>Happy Hour (20%)</dt>
+                    <dd>-Rp{{ number_format($discountTotal, 0, ',', '.') }}</dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt>Subtotal setelah promo</dt>
+                    <dd>Rp{{ number_format($pesanan->subtotal, 0, ',', '.') }}</dd>
+                </div>
+            @else
+                <div class="flex justify-between">
+                    <dt>Subtotal</dt>
+                    <dd>Rp{{ number_format($pesanan->subtotal, 0, ',', '.') }}</dd>
+                </div>
+            @endif
             <div class="flex justify-between">
                 <dt>Service (5%)</dt>
                 <dd>Rp{{ number_format($pesanan->service, 0, ',', '.') }}</dd>

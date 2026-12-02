@@ -2,6 +2,7 @@
 @section('title', 'Pesanan #'.$pesanan->id)
 
 @section('content')
+@php($discountTotal = (int) $pesanan->detail->sum('diskon'))
 <div class="mx-auto max-w-4xl space-y-5 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
     <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold text-gray-900">Pesanan #{{ $pesanan->id }}</h1>
@@ -20,6 +21,7 @@
                 <th class="px-4 py-3">Menu</th>
                 <th class="px-4 py-3 text-right">Harga</th>
                 <th class="px-4 py-3 text-right">Jumlah</th>
+                <th class="px-4 py-3 text-right">Diskon</th>
                 <th class="px-4 py-3 text-right">Total</th>
             </tr>
         </thead>
@@ -30,6 +32,7 @@
                 <td class="px-4 py-3 font-medium text-gray-900">{{ $d->nama_menu }} ({{ ucfirst($d->ukuran) }})</td>
                 <td class="px-4 py-3 text-right tabular-nums">Rp{{ number_format($d->harga_satuan, 0, ',', '.') }}</td>
                 <td class="px-4 py-3 text-right tabular-nums">{{ $d->jumlah }}</td>
+                <td class="px-4 py-3 text-right tabular-nums">{{ $d->diskon > 0 ? '-Rp'.number_format($d->diskon, 0, ',', '.') : '—' }}</td>
                 <td class="px-4 py-3 text-right tabular-nums">Rp{{ number_format($d->total_baris, 0, ',', '.') }}</td>
             </tr>
         @endforeach
@@ -38,7 +41,13 @@
     </div>
 
     <dl class="ml-auto w-full max-w-sm space-y-2 rounded-lg bg-gray-50 p-4 text-right text-sm">
-        <div class="flex justify-between"><dt>Subtotal</dt><dd>Rp{{ number_format($pesanan->subtotal, 0, ',', '.') }}</dd></div>
+        @if ($discountTotal > 0)
+            <div class="flex justify-between"><dt>Subtotal sebelum promo</dt><dd>Rp{{ number_format($pesanan->subtotal + $discountTotal, 0, ',', '.') }}</dd></div>
+            <div class="flex justify-between text-rose-700"><dt>Happy Hour (20%)</dt><dd>-Rp{{ number_format($discountTotal, 0, ',', '.') }}</dd></div>
+            <div class="flex justify-between"><dt>Subtotal setelah promo</dt><dd>Rp{{ number_format($pesanan->subtotal, 0, ',', '.') }}</dd></div>
+        @else
+            <div class="flex justify-between"><dt>Subtotal</dt><dd>Rp{{ number_format($pesanan->subtotal, 0, ',', '.') }}</dd></div>
+        @endif
         <div class="flex justify-between"><dt>Service (5%)</dt><dd>Rp{{ number_format($pesanan->service, 0, ',', '.') }}</dd></div>
         <div class="flex justify-between"><dt>Pajak (10%)</dt><dd>Rp{{ number_format($pesanan->pajak, 0, ',', '.') }}</dd></div>
         <div class="flex justify-between pt-1 font-bold text-gray-900 border-t"><dt>Total</dt><dd>Rp{{ number_format($pesanan->total, 0, ',', '.') }}</dd></div>

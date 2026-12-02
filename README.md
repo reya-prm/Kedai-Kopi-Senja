@@ -93,6 +93,7 @@ Seeder demo mengatur stok Susu UHT menjadi 300 ml. Nilainya diatur, bukan ditamb
 - Laporan penjualan dan jam ramai hanya menghitung pesanan Selesai. HPP dan margin memakai harga bahan terbaru.
 - Sinkronisasi harga Supplier dilakukan manual. Jika gagal, harga terakhir tetap digunakan dan tanggal pembaruan ditampilkan.
 - Nomor meja 1-10. Pembayaran Tunai dan Qris tidak terhubung dengan payment apapun, jadi hanya mencatat saja.
+- Happy Hour memakai zona waktu aplikasi (`APP_TIMEZONE`): pukul 14.00 termasuk, pukul 16.00 tidak termasuk. Potongan tiap item dibulatkan ke rupiah terdekat.
 
 ## 8. Lembar self-check
 
@@ -116,10 +117,11 @@ Seeder demo mengatur stok Susu UHT menjadi 300 ml. Nilainya diatur, bukan ditamb
 Fitur opsional yang dibuat:
 
 - Ukuran Reguler/Large untuk kategori Minuman (spasi tepi diabaikan dan huruf tidak dibedakan). Large menambah Rp5.000 dan mengalikan takaran resep g/ml sebesar 1,5; pcs tetap.
+- Promo Happy Hour memberi diskon 20% untuk Minuman pada pukul 14.00–16.00 berdasarkan waktu server; service dan pajak dihitung dari subtotal setelah diskon.
 - Penyesuaian stok (stock opname dan bahan rusak).
 - Laporan jam ramai.
 
-Promo Happy Hour dan reset password lewat email belum dibuat.
+Reset password lewat email belum dibuat.
 
 ## 9. Belum selesai / keterbatasan
 

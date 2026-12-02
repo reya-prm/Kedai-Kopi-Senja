@@ -17,11 +17,12 @@ class OrderController extends Controller
         return view('kasir.orders.index', ['items' => Pesanan::latest()->limit(50)->get()]);
     }
 
-    public function create()
+    public function create(OrderService $orders)
     {
         // sama kayak daftar menu: menu nonaktif nggak ditampilin di form pesanan
         return view('kasir.orders.create', [
             'items' => Menu::forSale()->with('resep.bahan')->orderBy('nama')->get(),
+            'isHappyHour' => $orders->isHappyHour(),
         ]);
     }
 

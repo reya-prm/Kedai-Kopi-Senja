@@ -2,7 +2,8 @@
 @section('title', 'Buat Pesanan')
 
 @section('content')
-<form method="POST" action="{{ route('kasir.orders.store') }}" class="space-y-6" data-order-form>
+<form method="POST" action="{{ route('kasir.orders.store') }}" class="space-y-6"
+      data-order-form data-happy-hour="{{ $isHappyHour ? 'true' : 'false' }}">
     @csrf
 
     <div class="flex flex-wrap items-end justify-between gap-4">
@@ -41,6 +42,7 @@
                     <article
                         data-order-item
                         data-menu-name="{{ $m->nama }}"
+                        data-promo-eligible="{{ $m->supportsLargeSize() ? 'true' : 'false' }}"
                         @class([
                             'rounded-xl border bg-white p-4 transition',
                             'border-slate-200' => $quantity === 0,
@@ -66,13 +68,22 @@
                                 @php
                                     $isSizeAvailable = $m->canMakeSize($size);
                                     $sizePrice = (int) $m->harga + ($size === 'large' ? 5000 : 0);
+                                    $happyHourPrice = $isHappyHour && $m->supportsLargeSize()
+                                        ? $sizePrice - intdiv($sizePrice * 20 + 50, 100)
+                                        : $sizePrice;
                                     $oldQuantity = old("items.{$m->id}.{$size}", 0);
                                     $quantity = $isSizeAvailable && is_numeric($oldQuantity) ? (int) $oldQuantity : 0;
                                 @endphp
                                 <div class="flex items-center justify-between gap-3" data-order-option data-size="{{ $label }}" data-menu-price="{{ $sizePrice }}">
                                     <div>
                                         <span class="text-sm font-medium text-slate-800">{{ $label }}</span>
-                                        <span class="ml-1 text-sm tabular-nums text-slate-600">Rp{{ number_format($sizePrice, 0, ',', '.') }}</span>
+                                        @if ($happyHourPrice < $sizePrice)
+                                            <span class="ml-1 text-sm tabular-nums text-slate-500 line-through">Rp{{ number_format($sizePrice, 0, ',', '.') }}</span>
+                                            <span class="ml-1 text-sm font-semibold tabular-nums text-rose-700">Rp{{ number_format($happyHourPrice, 0, ',', '.') }}</span>
+                                            <span class="text-xs font-medium text-rose-700">Happy Hour −20%</span>
+                                        @else
+                                            <span class="ml-1 text-sm tabular-nums text-slate-600">Rp{{ number_format($sizePrice, 0, ',', '.') }}</span>
+                                        @endif
                                         @unless ($isSizeAvailable)
                                             <p class="text-xs text-amber-700">Stok tidak cukup untuk ukuran ini.</p>
                                         @endunless
@@ -144,9 +155,12 @@
                 </div>
 
                 <div class="flex items-center justify-between py-4">
-                    <span class="text-sm text-slate-600">Subtotal sementara</span>
+                    <span class="text-sm text-slate-600">{{ $isHappyHour ? 'Subtotal setelah promo' : 'Subtotal sementara' }}</span>
                     <span data-order-subtotal class="font-semibold tabular-nums text-slate-900">Rp0</span>
                 </div>
+                @if ($isHappyHour)
+                    <p class="text-xs leading-5 text-rose-700">Happy Hour aktif: diskon 20% untuk kategori Minuman. Promo dikonfirmasi saat pesanan disimpan.</p>
+                @endif
                 <p class="text-xs leading-5 text-slate-500">Service dan pajak dihitung saat pesanan disimpan.</p>
             </section>
 

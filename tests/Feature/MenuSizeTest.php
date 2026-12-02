@@ -8,8 +8,17 @@ use App\Models\Resep;
 use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-02 12:00:00', config('app.timezone')));
+});
+
+afterEach(function () {
+    Carbon::setTestNow();
+});
 
 function createMenuSizeOrderFixture(string $category = 'Minuman'): array
 {

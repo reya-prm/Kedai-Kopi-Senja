@@ -10,7 +10,7 @@ class DetailPesanan extends Model
 {
     protected $table = 'detail_pesanan';
 
-    protected $fillable = ['pesanan_id', 'menu_id', 'nama_menu', 'ukuran', 'harga_satuan', 'jumlah', 'total_baris'];
+    protected $fillable = ['pesanan_id', 'menu_id', 'nama_menu', 'ukuran', 'harga_satuan', 'diskon', 'jumlah', 'total_baris'];
 
     public function pesanan(): BelongsTo
     {

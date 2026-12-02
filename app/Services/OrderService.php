@@ -9,12 +9,20 @@ use App\Models\Menu;
 use App\Models\PemakaianBahan;
 use App\Models\Pesanan;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 // semua aturan bisnis pesanan ditaruh di sini, bukan di controller.
 // nanti REST API buat APK manggil class yang sama, jadi aturannya nggak ditulis dua kali
 class OrderService
 {
+    public function isHappyHour(?Carbon $at = null): bool
+    {
+        $time = ($at ?? now())->format('H:i:s');
+
+        return $time >= '14:00:00' && $time < '16:00:00';
+    }
+
     // $items berbentuk [menu_id => [ukuran => jumlah]], misalnya [1 => ['reguler' => 2, 'large' => 1]]
     public function createOrder(array $items, int $tableNumber, string $paymentMethod, User $creator): Pesanan
     {
@@ -83,17 +91,29 @@ class OrderService
                 throw new OrderException('Stok tidak cukup: ' . implode('; ', $shortages) . '.');
             }
 
-            // 5) hitung biaya, semuanya bilangan bulat rupiah (tanpa float biar nggak meleset).
+            // Promo ditentukan server saat pesanan dibuat, bukan dari jam pada browser.
+            $createdAt = now();
+            $isHappyHour = $this->isHappyHour($createdAt);
+            foreach ($lines as &$line) {
+                $discountPerItem = $isHappyHour && $line['menu']->supportsLargeSize()
+                    ? intdiv($line['price'] * 20 + 50, 100)
+                    : 0;
+                $line['discount'] = $discountPerItem * $line['qty'];
+                $line['lineTotal'] = $line['price'] * $line['qty'] - $line['discount'];
+            }
+            unset($line);
+
+            // 5) hitung biaya dari subtotal setelah promo, semuanya bilangan bulat rupiah.
             // service 5% dari subtotal, pajak 10% dari (subtotal + service), dibulatin ke rupiah terdekat
             $subtotal = 0;
             foreach ($lines as $line) {
-                $subtotal += $line['price'] * $line['qty'];
+                $subtotal += $line['lineTotal'];
             }
             $service = intdiv($subtotal * 5 + 50, 100);
             $pajak = intdiv(($subtotal + $service) * 10 + 50, 100);
 
             // 6) simpan pesanan. pelanggan_id kosong karena dibuat kasir (isinya cuma buat pesanan dari APK)
-            $pesanan = Pesanan::create([
+            $pesanan = new Pesanan([
                 'pelanggan_id' => null,
                 'dibuat_oleh' => $creator->id,
                 'nomor_meja' => $tableNumber,
@@ -104,6 +124,8 @@ class OrderService
                 'pajak' => $pajak,
                 'total' => $subtotal + $service + $pajak,
             ]);
+            $pesanan->created_at = $createdAt;
+            $pesanan->save();
 
             foreach ($lines as $line) {
                 $menu = $line['menu'];
@@ -116,8 +138,9 @@ class OrderService
                     'nama_menu' => $menu->nama,
                     'ukuran' => $line['size'],
                     'harga_satuan' => $price,
+                    'diskon' => $line['discount'],
                     'jumlah' => $qty,
-                    'total_baris' => $price * $qty,
+                    'total_baris' => $line['lineTotal'],
                 ]);
 
                 // catat bahan yang beneran dipotong, dipakai buat ngembaliin stok kalau pesanan dibatalin
